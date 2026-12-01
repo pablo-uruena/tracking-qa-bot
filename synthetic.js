@@ -181,7 +181,7 @@ async function shopifySession(browser, i) {
     await page.goto(BASE + '/cart'); await pause(page); steps.push('cart');
     if (!chance(FUNNEL.checkout)) return steps;
 
-    await page.locator('form[action="/cart"] button[name="checkout"]:visible').first().click();
+    await page.locator('cart-items ~ * button[name="checkout"]:visible, main button[name="checkout"]:visible').first().click();
     await page.waitForURL(/\/checkouts\//, { timeout: 30000 }); await pause(page, 2000, 4000);
     steps.push('checkout');
     if (!chance(FUNNEL.purchase)) return steps;
