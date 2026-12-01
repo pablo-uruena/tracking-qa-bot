@@ -200,6 +200,10 @@ async function shopifySession(browser, i) {
     await page.keyboard.press('Tab');
     await pause(page, 2500, 4000); // deja que carguen envío y pago
 
+    // El checkout de Shopify bloquea el pago desde navegadores automatizados, así que la sesión
+    // termina tras rellenar contacto y envío (dispara add_shipping_info). La compra completa
+    // solo se intenta si SHOPIFY_PURCHASE=true.
+    if (process.env.SHOPIFY_PURCHASE !== 'true') { steps.push('shipping_info'); return steps; }
     if (await page.getByText(/can.t accept payments|no puede aceptar pagos/i).first().isVisible().catch(() => false)) {
       throw new Error('La tienda no acepta pagos: activa Bogus Gateway o el modo test de Shopify Payments');
     }
