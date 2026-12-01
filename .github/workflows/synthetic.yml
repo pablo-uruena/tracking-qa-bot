@@ -31,3 +31,9 @@ jobs:
           SESSIONS: ${{ github.event.inputs.sessions || '6' }}
           FULL_FUNNEL: ${{ github.event.inputs.full_funnel || 'false' }}
           SHOPIFY_PASSWORD: ${{ secrets.SHOPIFY_PASSWORD }}
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: capturas-error
+          path: fail-*.png
+          if-no-files-found: ignore

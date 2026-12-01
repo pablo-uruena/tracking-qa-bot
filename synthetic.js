@@ -214,6 +214,15 @@ async function shopifySession(browser, i) {
     await page.waitForURL(/thank[-_]you|orders/, { timeout: 45000 });
     steps.push('purchase');
     return steps;
+  } catch (e) {
+    // Diagnóstico: captura y mensajes de error visibles en la página
+    await page.screenshot({ path: `fail-shopify-${i}.png`, fullPage: true }).catch(() => {});
+    const alerts = await page.locator('[role="alert"], [aria-invalid="true"], [id*="error" i]').allInnerTexts().catch(() => []);
+    log(`[shopify #${i}] URL: ${page.url().split('?')[0]}`);
+    if (alerts.length) log(`[shopify #${i}] Avisos en página: ${alerts.filter(Boolean).join(' | ').slice(0, 500)}`);
+    const frames = page.frames().map((f) => f.url().split('?')[0]).filter((u) => u && !u.startsWith('about'));
+    log(`[shopify #${i}] iframes: ${frames.slice(0, 8).join(', ')}`);
+    throw e;
   } finally {
     log(`[shopify #${i}] ${mobile ? 'móvil' : 'desktop'}: ${steps.join(' → ')}`);
     await context.close();
