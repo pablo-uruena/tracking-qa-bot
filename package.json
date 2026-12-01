@@ -1,0 +1,10 @@
+{
+  "name": "trafico-sintetico",
+  "private": true,
+  "scripts": {
+    "maniac": "node synthetic.js maniac",
+    "shopify": "node synthetic.js shopify",
+    "all": "node synthetic.js all"
+  },
+  "dependencies": { "playwright": "1.49.1" }
+}

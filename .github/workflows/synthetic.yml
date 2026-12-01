@@ -1,0 +1,29 @@
+name: Tracking QA bot
+
+on:
+  schedule:
+    - cron: '0 8 * * 1'   # lunes 9:00 (Madrid, invierno)
+  workflow_dispatch:
+    inputs:
+      sessions:
+        description: 'Sesiones por web'
+        default: '6'
+      target:
+        description: 'maniac, shopify o all'
+        default: 'all'
+
+jobs:
+  run:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+      - run: npm install
+      - run: npx playwright install --with-deps chromium
+      - run: node synthetic.js ${{ github.event.inputs.target || 'all' }}
+        env:
+          SESSIONS: ${{ github.event.inputs.sessions || '6' }}
+          SHOPIFY_PASSWORD: ${{ secrets.SHOPIFY_PASSWORD }}
