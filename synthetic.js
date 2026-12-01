@@ -13,7 +13,12 @@ const HEADLESS = process.env.HEADLESS !== 'false';
 const DRY_RUN_PURCHASE = process.env.DRY_RUN_PURCHASE === 'true';
 
 // Probabilidades del embudo (cada paso depende del anterior)
-const FUNNEL = { pdp: 0.85, addToCart: 0.55, checkout: 0.6, purchase: 0.6 };
+// FULL_FUNNEL=true fuerza el embudo completo (útil para probar)
+const FUNNEL = process.env.FULL_FUNNEL === 'true'
+  ? { pdp: 1, addToCart: 1, checkout: 1, purchase: 1 }
+  : { pdp: 0.85, addToCart: 0.55, checkout: 0.6, purchase: 0.6 };
+// Tarjeta de prueba: 4242... para Shopify Payments en modo test, '1' para Bogus Gateway
+const TEST_CARD = process.env.TEST_CARD || '4242424242424242';
 const ACCEPT_CONSENT = 0.8; // el resto rechaza (sirve para probar Consent Mode)
 
 // Todo el tráfico va marcado para poder filtrarlo en GA4
@@ -198,9 +203,9 @@ async function shopifySession(browser, i) {
     if (await page.getByText(/can.t accept payments|no puede aceptar pagos/i).first().isVisible().catch(() => false)) {
       throw new Error('La tienda no acepta pagos: activa Bogus Gateway o el modo test de Shopify Payments');
     }
-    // Bogus Gateway / modo test: los campos de tarjeta están en iframes de Shopify
+    // Shopify Payments (modo test) o Bogus Gateway: los campos de tarjeta están en iframes de Shopify
     const card = (re, value) => page.frameLocator(`iframe[title*="${re}" i]`).first().locator('input').first().fill(value);
-    await card('number', '1').catch(() => card('número', '1'));
+    await card('number', TEST_CARD).catch(() => card('número', TEST_CARD));
     await card('expir', '12/30').catch(() => card('vencimiento', '12/30'));
     await card('security', '123').catch(() => card('seguridad', '123'));
     await card('name', `${c.nombre} ${c.apellidos}`).catch(() => card('nombre', `${c.nombre} ${c.apellidos}`));

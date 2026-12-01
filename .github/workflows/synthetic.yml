@@ -11,6 +11,9 @@ on:
       target:
         description: 'maniac, shopify o all'
         default: 'all'
+      full_funnel:
+        description: 'Forzar embudo completo hasta compra (true/false)'
+        default: 'false'
 
 jobs:
   run:
@@ -26,4 +29,5 @@ jobs:
       - run: node synthetic.js ${{ github.event.inputs.target || 'all' }}
         env:
           SESSIONS: ${{ github.event.inputs.sessions || '6' }}
+          FULL_FUNNEL: ${{ github.event.inputs.full_funnel || 'false' }}
           SHOPIFY_PASSWORD: ${{ secrets.SHOPIFY_PASSWORD }}
