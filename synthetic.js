@@ -99,9 +99,12 @@ async function maniacSession(browser, i) {
     // Elige variantes al azar si existen (Grano/Molido, 250 g/1 kg)
     for (const pair of [['Grano', 'Molido'], ['250 g', '1 kg']]) {
       const b = page.getByRole('button', { name: pick(pair), exact: true });
-      if (await b.count()) await b.first().click().catch(() => {});
+      if (await b.count()) await b.first().click({ timeout: 3000 }).catch(() => {});
     }
-    await page.getByRole('button', { name: /añadir al carrito/i }).click();
+    // Algunos productos no tienen botón de carrito (agotado, suscripción): la sesión termina en la ficha
+    const addBtn = page.getByRole('button', { name: /añadir al carrito/i });
+    if (!(await addBtn.count())) { steps.push('(sin botón de carrito)'); return steps; }
+    await addBtn.first().click();
     await pause(page); steps.push('add_to_cart');
 
     await page.goto(BASE + '/carrito'); await pause(page); steps.push('cart');
