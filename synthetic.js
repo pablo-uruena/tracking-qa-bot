@@ -204,11 +204,21 @@ async function shopifySession(browser, i) {
       throw new Error('La tienda no acepta pagos: activa Bogus Gateway o el modo test de Shopify Payments');
     }
     // Shopify Payments (modo test) o Bogus Gateway: los campos de tarjeta están en iframes de Shopify
-    const card = (re, value) => page.frameLocator(`iframe[title*="${re}" i]`).first().locator('input').first().fill(value);
-    await card('number', TEST_CARD).catch(() => card('número', TEST_CARD));
-    await card('expir', '12/30').catch(() => card('vencimiento', '12/30'));
-    await card('security', '123').catch(() => card('seguridad', '123'));
-    await card('name', `${c.nombre} ${c.apellidos}`).catch(() => card('nombre', `${c.nombre} ${c.apellidos}`));
+    // Los iframes PCI de Shopify se identifican por su src (number-, expiry-, verification_value-, name-)
+    const card = async (src, value) => {
+      const input = page.frameLocator(`iframe[src*="checkout.pci.shopifyinc.com"][src*="${src}"]`).first().locator('input').first();
+      await input.click({ timeout: 10000 });
+      await input.pressSequentially(value, { delay: 60 });
+    };
+    await card('/number-', TEST_CARD);
+    await card('/expiry-', '1230');
+    await card('/verification_value-', '123');
+    // El nombre del titular a veces es un iframe y a veces un input normal
+    await card('/name-', `${c.nombre} ${c.apellidos}`).catch(async () => {
+      const nameInput = page.locator('input[name="name"]:visible, input[autocomplete="cc-name"]:visible').first();
+      if (await nameInput.count()) await nameInput.fill(`${c.nombre} ${c.apellidos}`);
+    });
+    await pause(page, 800, 1500);
     if (DRY_RUN_PURCHASE) { steps.push('purchase (dry run)'); return steps; }
     await page.locator('#checkout-pay-button').click();
     await page.waitForURL(/thank[-_]you|orders/, { timeout: 45000 });
