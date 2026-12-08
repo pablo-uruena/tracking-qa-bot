@@ -14,6 +14,9 @@ on:
       full_funnel:
         description: 'Force every session through the full funnel (true/false)'
         default: 'false'
+      mobile_share:
+        description: 'Share of sessions on mobile (0-1)'
+        default: '0.4'
 
 jobs:
   run:
@@ -30,6 +33,7 @@ jobs:
         env:
           SESSIONS: ${{ github.event.inputs.sessions || '6' }}
           FULL_FUNNEL: ${{ github.event.inputs.full_funnel || 'false' }}
+          MOBILE_SHARE: ${{ github.event.inputs.mobile_share || '0.4' }}
           SHOPIFY_URL: ${{ vars.SHOPIFY_URL }}
           SHOPIFY_PASSWORD: ${{ secrets.SHOPIFY_PASSWORD }}
       - uses: actions/upload-artifact@v4
