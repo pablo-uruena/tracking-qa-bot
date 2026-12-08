@@ -41,7 +41,13 @@ async function runSession(browser, site, i) {
   let ok = 0, fail = 0;
   for (const site of targets) {
     for (let i = 1; i <= config.sessions; i++) {
-      try { await runSession(browser, site, i); ok++; } catch (e) { fail++; log(`[${site.name} #${i}] ERROR: ${e.message.split('\n')[0]}`); }
+      try { await runSession(browser, site, i); ok++; } catch (e) {
+        fail++;
+        log(`[${site.name} #${i}] ERROR: ${e.message.split('\n')[0]}`);
+        // Playwright explains blocked clicks further down the message (e.g. a banner covering the button)
+        const blocker = e.message.split('\n').find((l) => l.includes('intercepts pointer events'));
+        if (blocker) log(`[${site.name} #${i}] ${blocker.trim().slice(0, 300)}`);
+      }
     }
   }
   await browser.close();
