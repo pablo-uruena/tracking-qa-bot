@@ -1,10 +1,16 @@
 {
-  "name": "trafico-sintetico",
+  "name": "tracking-qa-bot",
+  "version": "1.0.0",
+  "description": "Synthetic e-commerce traffic with Playwright to test GA4, GTM and server-side GTM setups.",
+  "license": "MIT",
+  "author": "Pablo Urueña (https://analyticsmaniac.com)",
+  "repository": "github:pablo-uruena/tracking-qa-bot",
+  "keywords": ["ga4", "google-tag-manager", "server-side-tagging", "playwright", "shopify", "tracking", "qa", "synthetic-traffic"],
   "private": true,
   "scripts": {
-    "maniac": "node synthetic.js maniac",
-    "shopify": "node synthetic.js shopify",
-    "all": "node synthetic.js all"
+    "start": "node synthetic.js all",
+    "maniac": "node synthetic.js analyticsmaniac",
+    "shopify": "node synthetic.js shopify-dawn"
   },
   "dependencies": { "playwright": "1.49.1" }
 }
