@@ -2,18 +2,21 @@ name: Tracking QA bot
 
 on:
   schedule:
-    - cron: '0 8 * * 1'   # lunes 9:00 (Madrid, invierno)
+    - cron: '0 8 * * 1'   # Mondays 08:00 UTC
   workflow_dispatch:
     inputs:
-      sessions:
-        description: 'Sesiones por web'
-        default: '6'
       target:
-        description: 'maniac, shopify o all'
+        description: 'Site(s) to run: all, or names from sites/ separated by commas'
         default: 'all'
+      sessions:
+        description: 'Sessions per site'
+        default: '6'
       full_funnel:
-        description: 'Forzar embudo completo hasta compra (true/false)'
+        description: 'Force every session through the full funnel (true/false)'
         default: 'false'
+      mobile_share:
+        description: 'Share of sessions on mobile (0-1)'
+        default: '0.4'
 
 jobs:
   run:
@@ -30,10 +33,12 @@ jobs:
         env:
           SESSIONS: ${{ github.event.inputs.sessions || '6' }}
           FULL_FUNNEL: ${{ github.event.inputs.full_funnel || 'false' }}
+          MOBILE_SHARE: ${{ github.event.inputs.mobile_share || '0.4' }}
+          SHOPIFY_URL: ${{ vars.SHOPIFY_URL }}
           SHOPIFY_PASSWORD: ${{ secrets.SHOPIFY_PASSWORD }}
       - uses: actions/upload-artifact@v4
         if: always()
         with:
-          name: capturas-error
+          name: failure-screenshots
           path: fail-*.png
           if-no-files-found: ignore
