@@ -46,7 +46,10 @@ module.exports = {
     await page.goto(BASE + '/carrito'); await pause(page); steps.push('cart');
     if (!chance(config.funnel.checkout)) return;
 
-    await page.getByRole('link', { name: /tramitar pedido/i }).click();
+    // On mobile a late cookie banner or sticky element can cover the link; if the
+    // click doesn't go through, open the checkout URL directly.
+    await page.getByRole('link', { name: /tramitar pedido/i }).first().click({ timeout: 8000 })
+      .catch(() => page.goto(BASE + '/checkout'));
     await page.waitForURL('**/checkout'); await pause(page); steps.push('checkout');
     if (!chance(config.funnel.purchase)) return;
 
