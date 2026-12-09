@@ -1,5 +1,7 @@
 # tracking-qa-bot
 
+[![Weekly QA run](https://github.com/pablo-uruena/tracking-qa-bot/actions/workflows/synthetic.yml/badge.svg?branch=main)](https://github.com/pablo-uruena/tracking-qa-bot/actions/workflows/synthetic.yml)
+
 **Synthetic e-commerce traffic to test your GA4, GTM and server-side GTM setup, without clicking through your own shop by hand.**
 
 Headless browsers ([Playwright](https://playwright.dev)) walk realistic shopping journeys on your test site (landing → product list → product page → add to cart → checkout → purchase), so your tags, dataLayer and server-side container get fresh events to validate every week.
