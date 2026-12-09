@@ -9,7 +9,7 @@ module.exports = {
   name: 'analyticsmaniac',
   aliases: ['maniac'],
 
-  async run(page, steps) {
+  async run(page, steps, { ga4 } = {}) {
     const landing = pick(['/', '/', '/tienda', '/blog']);
     await page.goto(withUtm(BASE + landing), { waitUntil: 'domcontentloaded' });
     await handleConsent(page, { accept: 'button.stcm-accept-all', reject: 'button.stcm-reject-all' });
@@ -40,8 +40,12 @@ module.exports = {
     // Some products have no add-to-cart button (sold out, subscription): the session ends on the PDP
     const addBtn = page.getByRole('button', { name: /añadir al carrito/i });
     if (!(await addBtn.count())) { steps.push('(no add-to-cart button)'); return; }
+    const clickedAt = Date.now();
     await addBtn.first().click();
-    await pause(page); steps.push('add_to_cart');
+    steps.push('add_to_cart');
+    // Tracking check: the click must reach GA4, not just the dataLayer
+    if (ga4) { const hit = await ga4.expect(page, 'add_to_cart', clickedAt); steps.push(`GA4 add_to_cart ✓ (${hit.via})`); }
+    await pause(page);
 
     await page.goto(BASE + '/carrito'); await pause(page); steps.push('cart');
     if (!chance(config.funnel.checkout)) return;

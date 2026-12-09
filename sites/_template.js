@@ -13,7 +13,7 @@ module.exports = {
   name: 'my-site', // what you pass on the command line
   aliases: [],
 
-  async run(page, steps) {
+  async run(page, steps, { ga4 } = {}) {
     // 1. Landing (tagged with UTMs) + cookie banner
     await page.goto(withUtm(BASE + '/'), { waitUntil: 'domcontentloaded' });
     await handleConsent(page, { accept: '#accept-cookies', reject: '#reject-cookies' });
@@ -31,9 +31,12 @@ module.exports = {
     await page.goto(BASE + pick(products)); await humanScroll(page); steps.push('PDP');
     if (!chance(config.funnel.addToCart)) return;
 
-    // 4. Add to cart
+    // 4. Add to cart, and check that the click actually reached GA4
+    const clickedAt = Date.now();
     await page.getByRole('button', { name: /add to cart/i }).first().click();
-    await pause(page); steps.push('add_to_cart');
+    steps.push('add_to_cart');
+    if (ga4) await ga4.expect(page, 'add_to_cart', clickedAt); // fails the run if GA4 never sends it
+    await pause(page);
 
     // 5. Cart → checkout
     await page.goto(BASE + '/cart'); await pause(page); steps.push('cart');

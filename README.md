@@ -16,6 +16,7 @@ Headless browsers ([Playwright](https://playwright.dev)) walk realistic shopping
 ## Why
 
 - **Catch broken tracking early.** A theme update or a GTM publish can silently break `add_to_cart` or `purchase`. Scheduled synthetic sessions keep data flowing so you notice the gap in GA4 or BigQuery.
+- **Check that events actually reach GA4.** An adapter can assert that a step sent its GA4 event, e.g. `await ga4.expect(page, 'add_to_cart', clickedAt)`. Requests are read whichever way they leave the browser, including the Google tag service worker that server-side GTM uses (`sw_iframe.html`), which DevTools-style page hooks miss. A failed check fails the run, so the weekly workflow goes red.
 - **Test without real customers.** Demo shops, staging stores and new setups have no traffic. This gives them some.
 - **Realistic shape.** Random funnel drop-off, desktop/mobile mix, several UTM mediums, and a share of sessions that **reject cookies**, so you can check Consent Mode too.
 
@@ -40,6 +41,8 @@ Each site is a small module in [`sites/`](sites):
 | `shopify-dawn` | **Any** Shopify store with the Dawn theme. Configure it with `SHOPIFY_URL`, no code needed. |
 | `analyticsmaniac` | A custom Next.js shop, kept as a worked example of a hand-written adapter. |
 | `_template.js` | Starting point for your own site. |
+
+The `analyticsmaniac` adapter checks that `add_to_cart` reaches GA4 in every session that adds a product.
 
 **Add your own site:** copy `sites/_template.js` to `sites/my-site.js`, change the URLs and selectors, then run `node synthetic.js my-site`. Run several sites at once with `node synthetic.js site-a,site-b`, or all of them with `node synthetic.js all`.
 

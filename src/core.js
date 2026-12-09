@@ -66,12 +66,79 @@ function withUtm(url) {
   return u.toString();
 }
 
+// Thrown when a tracking check fails (as opposed to the site itself failing).
+class TrackingError extends Error {}
+
+// Records every GA4 event that leaves the browser, whichever way it goes:
+// - normal requests from the page or its iframes;
+// - the Google tag service worker used by server-side GTM (sw_iframe.html).
+//   Those requests are not made by the page, so we also listen to the message
+//   the service worker sends back to its about:blank iframe with the request.
+// Batched requests carry one event per line in the body.
+async function trackGa4(context) {
+  const events = [];
+  const parse = (url, body, via) => {
+    if (!/\/g\/collect/.test(url)) return;
+    let fromBody = [];
+    try {
+      fromBody = (body || '').split('\n').map((l) => new URLSearchParams(l).get('en')).filter(Boolean);
+    } catch (e) { /* not a GA4 body */ }
+    const names = fromBody.length ? fromBody : [new URL(url).searchParams.get('en')];
+    names.filter(Boolean).forEach((en) => events.push({ en, via, t: Date.now() }));
+  };
+  context.on('request', (req) => parse(req.url(), req.postData(), req.serviceWorker() ? 'service worker' : 'page'));
+  await context.exposeBinding('__qaGa4', (_src, url, body) => parse(url, body, 'service worker'));
+  await context.addInitScript(() => {
+    if (window !== window.top) return;
+    const seen = {};
+    const onMsg = (e) => {
+      const d = e.data;
+      const p = d && d.type === 1 && d.command && d.command.params;
+      if (!p || typeof p.url !== 'string' || !/\/g\/collect/.test(p.url)) return;
+      const k = d.clientId + ':' + d.requestId;
+      if (seen[k]) return;
+      seen[k] = 1;
+      window.__qaGa4(p.url, typeof p.body === 'string' ? p.body : '');
+    };
+    const watch = () => {
+      for (const f of document.getElementsByTagName('iframe')) {
+        try {
+          const w = f.contentWindow;
+          if (!w || w.__qaWatched) continue;
+          w.__qaWatched = true;
+          w.addEventListener('message', onMsg, true);
+        } catch (e) { /* cross-origin iframe */ }
+      }
+    };
+    document.addEventListener('DOMContentLoaded', () => {
+      new MutationObserver(watch).observe(document.documentElement, { childList: true, subtree: true });
+    });
+    setInterval(watch, 500);
+  });
+
+  return {
+    events,
+    // Resolves once GA4 has sent `name` after `since`; throws a TrackingError otherwise.
+    async expect(page, name, since, timeout = 10000) {
+      const end = Date.now() + timeout;
+      while (Date.now() < end) {
+        const hit = events.find((e) => e.en === name && e.t >= since);
+        if (hit) return hit;
+        await page.waitForTimeout(250);
+      }
+      const sent = [...new Set(events.filter((e) => e.t >= since).map((e) => e.en))].join(', ') || 'nothing';
+      throw new TrackingError(`GA4 did not send "${name}" within ${timeout / 1000}s (sent since: ${sent})`);
+    },
+  };
+}
+
 async function newSession(browser) {
   const mobile = chance(config.mobileShare);
   const base = mobile ? devices['iPhone 13'] : devices['Desktop Chrome'];
   const context = await browser.newContext({ ...base, locale: config.locale, timezoneId: config.timezoneId });
+  const ga4 = await trackGa4(context);
   const page = await context.newPage();
-  return { context, page, mobile };
+  return { context, page, mobile, ga4 };
 }
 
 async function humanScroll(page) {
@@ -90,5 +157,5 @@ async function handleConsent(page, { accept, reject }, timeout = 4000) {
 }
 
 module.exports = {
-  config, chance, pick, pause, log, fakeCustomer, withUtm, newSession, humanScroll, handleConsent,
+  config, chance, pick, pause, log, fakeCustomer, withUtm, newSession, humanScroll, handleConsent, TrackingError,
 };
