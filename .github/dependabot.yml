@@ -1,0 +1,29 @@
+# Revisa cada lunes si hay versiones nuevas y abre PRs con los cambios.
+# Docs: https://docs.github.com/code-security/dependabot/working-with-dependabot/dependabot-options-reference
+version: 2
+updates:
+  # Dependencias de npm: una PR semanal con todas las menores y de parche juntas;
+  # cada versión principal (que puede romper cosas) va en su propia PR.
+  - package-ecosystem: "npm"
+    directory: "/"
+    schedule:
+      interval: "weekly"
+      day: "monday"
+      time: "07:00"
+      timezone: "Europe/Madrid"
+    open-pull-requests-limit: 5
+    groups:
+      npm-minor-and-patch:
+        update-types: ["minor", "patch"]
+
+  # Acciones de GitHub de los workflows (checkout, setup-node…): todas en una PR.
+  - package-ecosystem: "github-actions"
+    directory: "/"
+    schedule:
+      interval: "weekly"
+      day: "monday"
+      time: "07:00"
+      timezone: "Europe/Madrid"
+    groups:
+      github-actions:
+        patterns: ["*"]
