@@ -12,5 +12,5 @@
     "maniac": "node synthetic.js analyticsmaniac",
     "shopify": "node synthetic.js shopify-dawn"
   },
-  "dependencies": { "playwright": "1.49.1" }
+  "dependencies": { "playwright": "1.65.2" }
 }
