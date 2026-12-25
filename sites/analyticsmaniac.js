@@ -38,7 +38,8 @@ module.exports = {
       if (await b.count()) await b.first().click({ timeout: 3000 }).catch(() => {});
     }
     // Some products have no add-to-cart button (sold out, subscription): the session ends on the PDP
-    const addBtn = page.getByRole('button', { name: /añadir al carrito/i });
+    // The button text depends on the A/B test cta-buybox: control / test
+    const addBtn = page.getByRole('button', { name: /añadir al carrito|lo quiero/i });
     if (!(await addBtn.count())) { steps.push('(no add-to-cart button)'); return; }
     const clickedAt = Date.now();
     await addBtn.first().click();
