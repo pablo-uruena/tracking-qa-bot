@@ -69,6 +69,21 @@ function withUtm(url) {
 // Thrown when a tracking check fails (as opposed to the site itself failing).
 class TrackingError extends Error {}
 
+// Stape's Custom Loader hides GA4 requests: /metrics/g/collect?v=2... becomes
+// /metrics/<id>?<key>=<base64 of "/g/collect?v=2...">. Returns the real URL of
+// the GA4 hit, or null if the request is not one.
+function ga4Url(raw) {
+  let u;
+  try { u = new URL(raw); } catch (e) { return null; }
+  if (/\/g\/collect/.test(u.pathname)) return u;
+  for (const v of u.searchParams.values()) {
+    // An unescaped "+" in the base64 value is read as a space.
+    const path = Buffer.from(v.replace(/ /g, '+'), 'base64').toString('utf8');
+    if (/^\/g\/collect\?/.test(path)) return new URL(path, u.origin);
+  }
+  return null;
+}
+
 // Records every GA4 event that leaves the browser, whichever way it goes:
 // - normal requests from the page or its iframes;
 // - the Google tag service worker used by server-side GTM (sw_iframe.html).
@@ -78,12 +93,13 @@ class TrackingError extends Error {}
 async function trackGa4(context) {
   const events = [];
   const parse = (url, body, via) => {
-    if (!/\/g\/collect/.test(url)) return;
+    const hit = ga4Url(url);
+    if (!hit) return;
     let fromBody = [];
     try {
       fromBody = (body || '').split('\n').map((l) => new URLSearchParams(l).get('en')).filter(Boolean);
     } catch (e) { /* not a GA4 body */ }
-    const names = fromBody.length ? fromBody : [new URL(url).searchParams.get('en')];
+    const names = fromBody.length ? fromBody : [hit.searchParams.get('en')];
     names.filter(Boolean).forEach((en) => events.push({ en, via, t: Date.now() }));
   };
   context.on('request', (req) => parse(req.url(), req.postData(), req.serviceWorker() ? 'service worker' : 'page'));
@@ -94,7 +110,7 @@ async function trackGa4(context) {
     const onMsg = (e) => {
       const d = e.data;
       const p = d && d.type === 1 && d.command && d.command.params;
-      if (!p || typeof p.url !== 'string' || !/\/g\/collect/.test(p.url)) return;
+      if (!p || typeof p.url !== 'string') return; // parse() keeps only GA4 hits
       const k = d.clientId + ':' + d.requestId;
       if (seen[k]) return;
       seen[k] = 1;
@@ -157,5 +173,5 @@ async function handleConsent(page, { accept, reject }, timeout = 4000) {
 }
 
 module.exports = {
-  config, chance, pick, pause, log, fakeCustomer, withUtm, newSession, humanScroll, handleConsent, TrackingError,
+  config, chance, pick, pause, log, fakeCustomer, withUtm, newSession, humanScroll, handleConsent, TrackingError, ga4Url,
 };
